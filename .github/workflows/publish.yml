@@ -55,13 +55,12 @@ jobs:
       # symbol Compose Multiplatform's ui-uikit references. Kotlin/Native static caches
       # link whole modules rather than tree-shaking, so any iOS *test executable* fails to
       # link without a 26.x SDK (the static framework link survives because an archive
-      # never resolves external symbols). The image ships several Xcodes; take the newest
-      # release, by the version in each app's Info.plist, skipping betas and release candidates.
-      - name: Select the newest installed Xcode
+      # never resolves external symbols). The version is named rather than taken as the newest,
+      # because each Kotlin release supports Xcode only up to a certain version. build.yml
+      # names the same one, so a release is built with the Xcode it was tested with.
+      - name: Select Xcode 26.3
         run: |
-          XCODE="$(bash scripts/newest-xcode.sh)"
-          echo "Using $XCODE"
-          sudo xcode-select -s "$XCODE/Contents/Developer"
+          sudo xcode-select -s /Applications/Xcode_26.3.app/Contents/Developer
           xcodebuild -version
 
 
