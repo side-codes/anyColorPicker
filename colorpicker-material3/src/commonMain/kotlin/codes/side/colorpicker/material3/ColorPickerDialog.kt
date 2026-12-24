@@ -1,8 +1,12 @@
 package codes.side.colorpicker.material3
 
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.material3.AlertDialog
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.ProvidableCompositionLocal
 import androidx.compose.runtime.Stable
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -26,6 +30,12 @@ import codes.side.colorpicker.state.rememberColorPickerDialogState
 
 // The space between the dialog's header, switcher and picker.
 private val DialogSpacing = 16.dp
+
+/**
+ * The most height the dialog around gives its body, in pixels; null outside a dialog. A plane in the body cannot tell it
+ * from its constraints, which have no height limit in a body that scrolls.
+ */
+internal val LocalDialogBodyMaxHeight: ProvidableCompositionLocal<Int?> = compositionLocalOf { null }
 
 /**
  * What a [ColorPickerDialog] hands its title, header, switcher and button slots: the dialog's state, and the
@@ -253,22 +263,26 @@ private fun DialogBody(
             dismissButton = dismissButton?.let { slot -> { scope.slot() } },
             title = title?.let { slot -> { scope.slot() } },
             text = {
-                BasicColorPickerDialogContent(
-                    state = state,
-                    header = header?.let { slot -> { scope.slot() } },
-                    spaceSwitcher = spaceSwitcher?.let { slot -> { scope.slot() } },
-                    spacing = DialogSpacing,
-                ) { orientation ->
-                    ColorPicker(
-                        state = state.pickerState,
-                        space = state.space,
-                        enabled = enabled,
-                        orientation = orientation,
-                        thumb = thumb,
-                        plane = plane,
-                        channelSlider = channelSlider,
-                        alphaSlider = alphaSlider,
-                    )
+                BoxWithConstraints {
+                    CompositionLocalProvider(LocalDialogBodyMaxHeight provides constraints.maxHeight.takeIf { constraints.hasBoundedHeight }) {
+                        BasicColorPickerDialogContent(
+                            state = state,
+                            header = header?.let { slot -> { scope.slot() } },
+                            spaceSwitcher = spaceSwitcher?.let { slot -> { scope.slot() } },
+                            spacing = DialogSpacing,
+                        ) { orientation ->
+                            ColorPicker(
+                                state = state.pickerState,
+                                space = state.space,
+                                enabled = enabled,
+                                orientation = orientation,
+                                thumb = thumb,
+                                plane = plane,
+                                channelSlider = channelSlider,
+                                alphaSlider = alphaSlider,
+                            )
+                        }
+                    }
                 }
             },
             properties = properties,

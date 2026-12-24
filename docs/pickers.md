@@ -30,6 +30,11 @@ puts the plane beside the sliders, in the start half:
 
 ![Okhsl color picker laid out horizontally, the plane beside the sliders](images/horizontal-picker.png)
 
+Above the sliders, the plane is 1.6 times as wide as it is tall, and never taller than 40% of the
+window: a swipe on it picks a color rather than scrolling the page, so in a short window it leaves
+room to scroll from. To set its height yourself, pass
+`plane = { part -> ColorPickerDefaults.Plane(part, Modifier.height(300.dp)) }`.
+
 ## The named pickers
 
 The eleven named pickers are `RgbColorPicker` (sRGB), `HslColorPicker`, `HsvColorPicker`,

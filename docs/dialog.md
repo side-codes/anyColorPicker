@@ -31,7 +31,8 @@ value back opens the dialog in that space again.
 `spaces` sets what the switcher offers: one space leaves it out, up to five are segmented buttons,
 and more are a menu. The body stacks when that fits the dialog's height, and otherwise, where the
 dialog is wide enough, puts the plane beside the sliders. A phone's dialog is not that wide even in
-landscape, so there the body scrolls.
+landscape, so there the body scrolls. A swipe on the plane picks a color rather than scrolling, so a
+stacked plane takes at most 60% of the body's height and leaves the rest to scroll from.
 
 ![Color picker dialog on a landscape tablet, the plane beside the sliders](images/dialog-horizontal.png)
 

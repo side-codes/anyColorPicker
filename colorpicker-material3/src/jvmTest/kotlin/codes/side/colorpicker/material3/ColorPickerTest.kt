@@ -2,15 +2,19 @@ package codes.side.colorpicker.material3
 
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Text
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toPixelMap
+import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.platform.WindowInfo
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -27,6 +31,7 @@ import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeRight
 import androidx.compose.ui.test.v2.runComposeUiTest
+import androidx.compose.ui.test.v2.runDesktopComposeUiTest
 import androidx.compose.ui.unit.dp
 import codes.side.color.ColorChannel
 import codes.side.color.ColorSpace
@@ -260,6 +265,38 @@ class ColorPickerTest {
     }
 
     @Test
+    fun aWidePlaneIsTwoFifthsOfTheWindowsHeight() = runDesktopComposeUiTest(width = 900, height = 400) {
+        setContent { ColorPicker(teal(), space = Hsl) }
+        val plane = onNode(SemanticsMatcher.keyIsDefined(SemanticsActions.CustomActions)).getUnclippedBoundsInRoot()
+        assertEquals(160f, (plane.bottom - plane.top).value, 0.5f)
+        assertEquals(900f, (plane.right - plane.left).value, 0.5f)
+    }
+
+    @Test
+    fun aPlaneKeepsItsProportionInAWindowOfUnknownHeight() = runComposeUiTest {
+        // WindowInfo's own defaults, which a host that measures no window leaves in place.
+        val unmeasured = object : WindowInfo {
+            override val isWindowFocused = true
+        }
+        setContent {
+            CompositionLocalProvider(LocalWindowInfo provides unmeasured) {
+                ColorPicker(teal(), Modifier.width(320.dp), space = Hsl)
+            }
+        }
+        val plane = onNode(SemanticsMatcher.keyIsDefined(SemanticsActions.CustomActions)).getUnclippedBoundsInRoot()
+        assertEquals(200f, (plane.bottom - plane.top).value, 0.5f)
+    }
+
+    @Test
+    fun aPlaneBesideItsSlidersIsAsTallAsTheyAreInAShortWindow() = runDesktopComposeUiTest(width = 900, height = 400) {
+        setContent { ColorPicker(teal(), Modifier.testTag("picker"), space = Hsl, orientation = Orientation.Horizontal) }
+        val plane = onNode(SemanticsMatcher.keyIsDefined(SemanticsActions.CustomActions)).getUnclippedBoundsInRoot()
+        val picker = onNodeWithTag("picker").getUnclippedBoundsInRoot()
+        assertTrue(picker.bottom - picker.top > 160.dp, "the sliders are taller than a stacked plane would be: $picker")
+        assertEquals(picker.bottom.value, plane.bottom.value, 0.5f)
+    }
+
+    @Test
     fun aHorizontalPickerWithNoPlaneGivesTheSlidersTheWholeWidth() = runComposeUiTest {
         setContent {
             ColorPicker(ColorPickerState(Srgb(0.2, 0.4, 0.6)), Modifier.width(400.dp), space = Srgb, orientation = Orientation.Horizontal)
@@ -276,6 +313,13 @@ class ColorPickerTest {
         val plane = onNodeWithTag("plane").getUnclippedBoundsInRoot()
         assertEquals(200f, (plane.bottom - plane.top).value, 0.5f)
         assertEquals(1, planeCount())
+    }
+
+    @Test
+    fun aPlaneGivenAHeightKeepsItInAShortWindow() = runDesktopComposeUiTest(width = 900, height = 400) {
+        setContent { ColorPicker(teal(), space = Hsl, plane = { ColorPickerDefaults.Plane(it, Modifier.height(300.dp).testTag("plane")) }) }
+        val plane = onNodeWithTag("plane").getUnclippedBoundsInRoot()
+        assertEquals(300f, (plane.bottom - plane.top).value, 0.5f)
     }
 
     @Test
