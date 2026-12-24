@@ -5,7 +5,11 @@ plugins {
 
 android {
     namespace = "codes.side.colorpicker.sample"
-    compileSdk = 37
+    compileSdk {
+        version = release(37) {
+            minorApiLevel = 1
+        }
+    }
 
     defaultConfig {
         applicationId = "codes.side.colorpicker.sample"

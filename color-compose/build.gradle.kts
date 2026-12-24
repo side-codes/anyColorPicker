@@ -28,14 +28,6 @@ kotlin {
     }
 }
 
-// The Compose plugin unpacks Skiko only for a module whose code depends on compose.ui, though
-// ui-graphics imports it too. Its condition is attached after evaluation, so it is replaced then.
-afterEvaluate {
-    tasks.named("unpackSkikoWasmRuntime") {
-        setOnlyIf { true }
-    }
-}
-
 // Published as build-logic's library plugin publishes every library module.
 mavenPublishing {
     pom {

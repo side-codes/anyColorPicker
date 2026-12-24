@@ -54,7 +54,11 @@ class LibraryConventionPlugin : Plugin<Project> {
             }
 
             (this as ExtensionAware).extensions.configure<KotlinMultiplatformAndroidLibraryTarget>("android") {
-                compileSdk = 37
+                compileSdk {
+                    version = release(37) {
+                        minorApiLevel = 1
+                    }
+                }
                 minSdk = 24
 
                 withHostTest {}
