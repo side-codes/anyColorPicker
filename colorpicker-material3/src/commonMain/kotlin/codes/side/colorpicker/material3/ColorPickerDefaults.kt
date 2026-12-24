@@ -21,6 +21,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalInputModeManager
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
@@ -42,15 +43,21 @@ private val SliderFocusRingGap = 3.dp
 // A picker's plane, width over height.
 private const val PLANE_ASPECT_RATIO = 1.6f
 
+// The most of the window's height a picker's plane takes. A plane keeps every touch on it, so a page or a dialog it
+// filled could not be scrolled to the sliders below.
+private const val PLANE_MAX_WINDOW_HEIGHT_FRACTION = 0.4f
+
 // As wide as the picker allows, and as tall as the least height it asks for, as it does beside the sliders, or else
-// PLANE_ASPECT_RATIO times less than its width. aspectRatio keeps the proportion against such a height, which leaves
-// a short plane centred in the space the sliders make.
-private fun Modifier.planeSize(): Modifier = layout { measurable, constraints ->
+// PLANE_ASPECT_RATIO times less than its width, within its share of windowHeight, which is not positive while unknown.
+// aspectRatio keeps the proportion against such a least height, which leaves a short plane centred in the space the
+// sliders make.
+private fun Modifier.planeSize(windowHeight: Int): Modifier = layout { measurable, constraints ->
     val width = if (constraints.hasBoundedWidth) constraints.maxWidth else constraints.minWidth
     val height = if (constraints.minHeight > 0) {
         constraints.minHeight
     } else {
-        constraints.constrainHeight((width / PLANE_ASPECT_RATIO).roundToInt())
+        val limit = if (windowHeight > 0) windowHeight * PLANE_MAX_WINDOW_HEIGHT_FRACTION else Float.POSITIVE_INFINITY
+        constraints.constrainHeight(minOf(width / PLANE_ASPECT_RATIO, limit).roundToInt())
     }
     val placeable = measurable.measure(Constraints.fixed(width, height))
     layout(width, height) { placeable.place(0, 0) }
@@ -299,8 +306,9 @@ public object ColorPickerDefaults {
 
     /**
      * The plane a picker draws unless given another: a [ChannelPlane] over [part]'s axes, filling the width
-     * the picker gives it, the whole picker's or its start half's, at 1.6 times its height; beside the sliders,
-     * as tall as they are. For a plane slot that wraps it or adds to [modifier].
+     * the picker gives it, the whole picker's or its start half's. Above the sliders, it is 1.6 times as wide as it is
+     * tall, and at most 40% of the window's height; beside them, it is as tall as they are. For a plane slot that
+     * wraps it or adds to [modifier].
      *
      * The channel and alpha sliders a picker draws unless given others need no such function:
      * `ChannelSlider(part.state, part.channel)` and `AlphaSlider(part.state)` take the picker's thumb, coloring,
@@ -308,6 +316,6 @@ public object ColorPickerDefaults {
      */
     @Composable
     public fun Plane(part: PlanePart, modifier: Modifier = Modifier) {
-        ChannelPlane(part.state, part.x, part.y, modifier.planeSize())
+        ChannelPlane(part.state, part.x, part.y, modifier.planeSize(LocalWindowInfo.current.containerSize.height))
     }
 }

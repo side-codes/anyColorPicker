@@ -119,6 +119,38 @@ class BasicColorPlaneTest {
     }
 
     @Test
+    fun aVerticalSwipeInAScrollingColumnPicksAndLeavesTheColumnStill() = runComposeUiTest {
+        // Half of what a plane picks is up and down. Handed to what is around it, that swipe would scroll the page
+        // or drag a bottom sheet shut instead.
+        val held = HeldPlane(0.5f, 0.1f)
+        val scroll = ScrollState(0)
+        setContent {
+            Column(Modifier.height(300.dp).verticalScroll(scroll)) {
+                BasicColorPlane(
+                    xValue = held.x,
+                    yValue = held.y,
+                    onValueChange = { x, y ->
+                        held.x = x
+                        held.y = y
+                    },
+                    surface = {},
+                    modifier = Modifier.size(200.dp).testTag("plane"),
+                    thumb = {},
+                )
+                Spacer(Modifier.height(2000.dp))
+            }
+        }
+        onNodeWithTag("plane").performTouchInput {
+            down(Offset(centerX, height * 0.9f))
+            repeat(8) { moveBy(Offset(0f, -height * 0.1f)) }
+            up()
+        }
+        waitForIdle()
+        assertEquals(0.9f, held.y, 0.01f)
+        assertEquals(0, scroll.value, "the column scrolled")
+    }
+
+    @Test
     fun theThumbIsCentredOnThePair() = runComposeUiTest {
         showPlane(HeldPlane(0.25f, 0.75f))
         val centre = centreOf("thumb")

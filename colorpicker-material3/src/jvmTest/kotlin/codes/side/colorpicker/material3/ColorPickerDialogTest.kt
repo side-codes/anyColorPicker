@@ -1,5 +1,6 @@
 package codes.side.colorpicker.material3
 
+import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.getValue
@@ -21,12 +22,18 @@ import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.test.v2.runComposeUiTest
+import androidx.compose.ui.test.v2.runDesktopComposeUiTest
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.DialogProperties
 import codes.side.color.ColorSpace
 import codes.side.color.ColorValue
 import codes.side.color.DisplayP3
@@ -247,6 +254,33 @@ class ColorPickerDialogTest {
         onNodeWithText("Hue").assertExists()
         onNodeWithText("Alpha").assertDoesNotExist()
         onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsActions.CustomActions)).assertCountEquals(0)
+    }
+
+    @Test
+    fun aDialogInAShortWindowScrollsFromBelowItsPlane() = runDesktopComposeUiTest(width = 780, height = 360) {
+        // Too narrow to go side by side and too short to stack, so the body scrolls. The plane keeps every touch on it,
+        // and 1.6 times less than this width is taller than the body: no swipe would reach the sliders.
+        setContent {
+            ColorPickerDialog(
+                initialValue = teal,
+                onValueSelected = {},
+                onDismissRequest = {},
+                modifier = Modifier.width(420.dp),
+                properties = DialogProperties(usePlatformDefaultWidth = false),
+            )
+        }
+        val body = onNode(SemanticsMatcher.keyIsDefined(SemanticsProperties.VerticalScrollAxisRange))
+        val plane = onNode(SemanticsMatcher.keyIsDefined(SemanticsActions.CustomActions))
+        fun scrolled() = body.fetchSemanticsNode().config[SemanticsProperties.VerticalScrollAxisRange].value()
+
+        val above = plane.getUnclippedBoundsInRoot().top - body.getUnclippedBoundsInRoot().top
+        body.performSemanticsAction(SemanticsActions.ScrollBy) { it(0f, with(density) { above.toPx() }) }
+        waitForIdle()
+        val planeAtTheTop = scrolled()
+
+        body.performTouchInput { swipeUp(startY = bottom - 4.dp.toPx(), endY = top) }
+        waitForIdle()
+        assertTrue(scrolled() > planeAtTheTop, "the body stayed at $planeAtTheTop")
     }
 
     @Test
