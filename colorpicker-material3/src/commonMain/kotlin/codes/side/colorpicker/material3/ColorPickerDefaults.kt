@@ -43,21 +43,29 @@ private val SliderFocusRingGap = 3.dp
 // A picker's plane, width over height.
 private const val PLANE_ASPECT_RATIO = 1.6f
 
-// The most of the window's height a picker's plane takes. A plane keeps every touch on it, so a page or a dialog it
-// filled could not be scrolled to the sliders below.
+// The most a picker's plane takes of the window's height, and of the height a dialog's body scrolls in. A plane keeps
+// every touch on it, so a page or a dialog it filled could not be scrolled to the sliders below.
 private const val PLANE_MAX_WINDOW_HEIGHT_FRACTION = 0.4f
+private const val PLANE_MAX_DIALOG_BODY_HEIGHT_FRACTION = 0.6f
+
+// The tallest a plane above its sliders is, in pixels. A window's height is not positive while unknown.
+@Composable
+private fun maxPlaneHeight(): Float {
+    val windowHeight = LocalWindowInfo.current.containerSize.height
+    val windowLimit = if (windowHeight > 0) windowHeight * PLANE_MAX_WINDOW_HEIGHT_FRACTION else Float.POSITIVE_INFINITY
+    val bodyLimit = LocalDialogBodyMaxHeight.current?.let { it * PLANE_MAX_DIALOG_BODY_HEIGHT_FRACTION } ?: Float.POSITIVE_INFINITY
+    return minOf(windowLimit, bodyLimit)
+}
 
 // As wide as the picker allows, and as tall as the least height it asks for, as it does beside the sliders, or else
-// PLANE_ASPECT_RATIO times less than its width, within its share of windowHeight, which is not positive while unknown.
-// aspectRatio keeps the proportion against such a least height, which leaves a short plane centred in the space the
-// sliders make.
-private fun Modifier.planeSize(windowHeight: Int): Modifier = layout { measurable, constraints ->
+// PLANE_ASPECT_RATIO times less than its width, and no taller than maxHeight. aspectRatio keeps the proportion against
+// such a least height, which leaves a short plane centred in the space the sliders make.
+private fun Modifier.planeSize(maxHeight: Float): Modifier = layout { measurable, constraints ->
     val width = if (constraints.hasBoundedWidth) constraints.maxWidth else constraints.minWidth
     val height = if (constraints.minHeight > 0) {
         constraints.minHeight
     } else {
-        val limit = if (windowHeight > 0) windowHeight * PLANE_MAX_WINDOW_HEIGHT_FRACTION else Float.POSITIVE_INFINITY
-        constraints.constrainHeight(minOf(width / PLANE_ASPECT_RATIO, limit).roundToInt())
+        constraints.constrainHeight(minOf(width / PLANE_ASPECT_RATIO, maxHeight).roundToInt())
     }
     val placeable = measurable.measure(Constraints.fixed(width, height))
     layout(width, height) { placeable.place(0, 0) }
@@ -307,8 +315,8 @@ public object ColorPickerDefaults {
     /**
      * The plane a picker draws unless given another: a [ChannelPlane] over [part]'s axes, filling the width
      * the picker gives it, the whole picker's or its start half's. Above the sliders, it is 1.6 times as wide as it is
-     * tall, and at most 40% of the window's height; beside them, it is as tall as they are. For a plane slot that
-     * wraps it or adds to [modifier].
+     * tall, and at most 40% of the window's height and, in a [ColorPickerDialog], 60% of the height its body scrolls
+     * in; beside them, it is as tall as they are. For a plane slot that wraps it or adds to [modifier].
      *
      * The channel and alpha sliders a picker draws unless given others need no such function:
      * `ChannelSlider(part.state, part.channel)` and `AlphaSlider(part.state)` take the picker's thumb, coloring,
@@ -316,6 +324,6 @@ public object ColorPickerDefaults {
      */
     @Composable
     public fun Plane(part: PlanePart, modifier: Modifier = Modifier) {
-        ChannelPlane(part.state, part.x, part.y, modifier.planeSize(LocalWindowInfo.current.containerSize.height))
+        ChannelPlane(part.state, part.x, part.y, modifier.planeSize(maxPlaneHeight()))
     }
 }

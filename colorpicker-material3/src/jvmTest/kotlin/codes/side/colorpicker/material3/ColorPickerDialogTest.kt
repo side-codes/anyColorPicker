@@ -3,6 +3,7 @@ package codes.side.colorpicker.material3
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -256,19 +257,22 @@ class ColorPickerDialogTest {
         onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsActions.CustomActions)).assertCountEquals(0)
     }
 
+    // Too narrow to go side by side. In a window too short to stack in, its body scrolls.
+    @Composable
+    private fun NarrowDialog() {
+        ColorPickerDialog(
+            initialValue = teal,
+            onValueSelected = {},
+            onDismissRequest = {},
+            modifier = Modifier.width(420.dp),
+            properties = DialogProperties(usePlatformDefaultWidth = false),
+        )
+    }
+
     @Test
-    fun aDialogInAShortWindowScrollsFromBelowItsPlane() = runDesktopComposeUiTest(width = 780, height = 360) {
-        // Too narrow to go side by side and too short to stack, so the body scrolls. The plane keeps every touch on it,
-        // and 1.6 times less than this width is taller than the body: no swipe would reach the sliders.
-        setContent {
-            ColorPickerDialog(
-                initialValue = teal,
-                onValueSelected = {},
-                onDismissRequest = {},
-                modifier = Modifier.width(420.dp),
-                properties = DialogProperties(usePlatformDefaultWidth = false),
-            )
-        }
+    fun aDialogInAShortWindowScrollsFromBelowItsPlane() = runDesktopComposeUiTest(width = 780, height = 280) {
+        // The plane keeps every touch on it, so one as tall as the body would leave no swipe that reaches the sliders.
+        setContent { NarrowDialog() }
         val body = onNode(SemanticsMatcher.keyIsDefined(SemanticsProperties.VerticalScrollAxisRange))
         val plane = onNode(SemanticsMatcher.keyIsDefined(SemanticsActions.CustomActions))
         fun scrolled() = body.fetchSemanticsNode().config[SemanticsProperties.VerticalScrollAxisRange].value()
@@ -281,6 +285,21 @@ class ColorPickerDialogTest {
         body.performTouchInput { swipeUp(startY = bottom - 4.dp.toPx(), endY = top) }
         waitForIdle()
         assertTrue(scrolled() > planeAtTheTop, "the body stayed at $planeAtTheTop")
+    }
+
+    @Test
+    fun aDialogsPlaneIsAtMostThreeFifthsOfItsBody() = runDesktopComposeUiTest(width = 780, height = 360) {
+        setContent { NarrowDialog() }
+        val body = onNode(SemanticsMatcher.keyIsDefined(SemanticsProperties.VerticalScrollAxisRange)).getUnclippedBoundsInRoot()
+        val plane = onNode(SemanticsMatcher.keyIsDefined(SemanticsActions.CustomActions)).getUnclippedBoundsInRoot()
+        assertEquals((body.bottom - body.top).value * 0.6f, (plane.bottom - plane.top).value, 0.5f)
+    }
+
+    @Test
+    fun aDialogOnAnUprightPhoneKeepsItsPlanesProportion() = runDesktopComposeUiTest(width = 360, height = 640) {
+        setContent { ColorPickerDialog(initialValue = teal, onValueSelected = {}, onDismissRequest = {}) }
+        val plane = onNode(SemanticsMatcher.keyIsDefined(SemanticsActions.CustomActions)).getUnclippedBoundsInRoot()
+        assertEquals((plane.right - plane.left).value / 1.6f, (plane.bottom - plane.top).value, 0.5f)
     }
 
     @Test
